@@ -1,0 +1,389 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Private Chat Application</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            margin: 0;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px #00000015;
+        }
+
+        h1 {
+            text-align: center;
+            color: #263b65;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+        }
+
+        button {
+            background: #3159a5;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #24447f;
+        }
+
+        .delete-btn {
+            background: #d94343;
+        }
+
+        .delete-btn:hover {
+            background: #b72e2e;
+        }
+
+        .section {
+            margin-top: 25px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        .user-item {
+            padding: 9px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .online {
+            color: green;
+            font-weight: bold;
+        }
+
+        .offline {
+            color: #888;
+            font-weight: bold;
+        }
+
+        #messages {
+            height: 250px;
+            overflow-y: auto;
+            background: #f5f7fb;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .message {
+            background: white;
+            border: 1px solid #ddd;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 7px;
+        }
+
+        .message small {
+            display: block;
+            color: #777;
+            margin-top: 5px;
+        }
+
+        #chatSection {
+            display: none;
+        }
+
+        #status {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        .note {
+            color: #666;
+            font-size: 13px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Real-Time Private Chat</h1>
+
+    <!-- Registration -->
+    <div id="registerSection" class="section">
+        <h2>Register User</h2>
+
+        <input
+            type="text"
+            id="username"
+            placeholder="Enter your name (Priya, Ravi, Arun)"
+        >
+
+        <button id="registerBtn">Register / Add User</button>
+
+        <p class="note">
+            Each browser should register with a different username.
+        </p>
+    </div>
+
+    <!-- Chat -->
+    <div id="chatSection">
+
+        <div class="section">
+            <h2>My Account</h2>
+
+            <p>
+                Username:
+                <strong id="myUsername"></strong>
+            </p>
+
+            <p>
+                Socket ID:
+                <span id="mySocketId"></span>
+            </p>
+
+            <button class="delete-btn" id="deleteBtn">
+                Delete My User
+            </button>
+        </div>
+
+        <!-- User List -->
+        <div class="section">
+            <h2>Registered Users</h2>
+            <div id="userList"></div>
+        </div>
+
+        <!-- Private Chat -->
+        <div class="section">
+            <h2>Private Chat</h2>
+
+            <label>Select Receiver</label>
+
+            <select id="receiver">
+                <option value="">Select user</option>
+            </select>
+
+            <div id="messages"></div>
+
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Type your message"
+            >
+
+            <button id="sendBtn">Send Message</button>
+        </div>
+
+    </div>
+
+    <p id="status"></p>
+
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script>
+    const socket = io();
+
+    const registerSection = document.getElementById("registerSection");
+    const chatSection = document.getElementById("chatSection");
+
+    const usernameInput = document.getElementById("username");
+    const receiverSelect = document.getElementById("receiver");
+    const messageInput = document.getElementById("messageInput");
+
+    const userList = document.getElementById("userList");
+    const messages = document.getElementById("messages");
+    const status = document.getElementById("status");
+
+    let myUsername = "";
+
+    // Register / Add User
+    document.getElementById("registerBtn").addEventListener("click", () => {
+        const username = usernameInput.value.trim();
+
+        if (!username) {
+            status.textContent = "Please enter your name";
+            return;
+        }
+
+        socket.emit("register-user", username);
+    });
+
+    // Registration success
+    socket.on("registered", (data) => {
+        myUsername = data.username;
+
+        registerSection.style.display = "none";
+        chatSection.style.display = "block";
+
+        document.getElementById("myUsername").textContent =
+            data.username;
+
+        document.getElementById("mySocketId").textContent =
+            data.socketId;
+
+        status.textContent = "Successfully registered!";
+    });
+
+    // Display all registered users and their statuses
+    socket.on("users-list", (users) => {
+        userList.innerHTML = "";
+        receiverSelect.innerHTML = "";
+
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = "Select receiver";
+        receiverSelect.appendChild(defaultOption);
+
+        users.forEach((user) => {
+            const div = document.createElement("div");
+            div.className = "user-item";
+
+            const name = document.createElement("strong");
+            name.textContent = user.username + " ";
+
+            const statusText = document.createElement("span");
+            statusText.textContent = user.online ? "● Online" : "● Offline";
+            statusText.className = user.online ? "online" : "offline";
+
+            div.appendChild(name);
+            div.appendChild(statusText);
+            userList.appendChild(div);
+
+            // Only online users can be selected as receivers
+            if (user.online && user.username !== myUsername) {
+                const option = document.createElement("option");
+                option.value = user.username;
+                option.textContent = user.username + " (Online)";
+                receiverSelect.appendChild(option);
+            }
+        });
+    });
+
+    // Send private message
+    document.getElementById("sendBtn").addEventListener("click", () => {
+        const receiver = receiverSelect.value;
+        const message = messageInput.value.trim();
+
+        if (!receiver) {
+            status.textContent = "Please select an online receiver";
+            return;
+        }
+
+        if (!message) {
+            status.textContent = "Please type a message";
+            return;
+        }
+
+        socket.emit("send-message", {
+            receiver: receiver,
+            message: message
+        });
+
+        messageInput.value = "";
+    });
+
+    // Display message
+    function displayMessage(data, type) {
+        const div = document.createElement("div");
+        div.className = "message";
+
+        const heading = document.createElement("strong");
+
+        if (type === "sent") {
+            heading.textContent = "You → " + data.to;
+        } else {
+            heading.textContent = data.from + " → You";
+        }
+
+        const messageText = document.createElement("p");
+        messageText.textContent = data.message;
+
+        const timeText = document.createElement("small");
+        timeText.textContent = data.date + " | " + data.time;
+
+        div.appendChild(heading);
+        div.appendChild(messageText);
+        div.appendChild(timeText);
+
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    // Sender receives confirmation
+    socket.on("message-sent", (data) => {
+        displayMessage(data, "sent");
+    });
+
+    // Only the selected receiver receives this
+    socket.on("receive-message", (data) => {
+        displayMessage(data, "received");
+    });
+
+    // Delete my account
+    document.getElementById("deleteBtn").addEventListener("click", () => {
+        const confirmDelete = confirm(
+            "Are you sure you want to delete your account?"
+        );
+
+        if (confirmDelete) {
+            socket.emit("delete-user");
+        }
+    });
+
+    socket.on("user-deleted", (message) => {
+        alert(message);
+
+        myUsername = "";
+        chatSection.style.display = "none";
+        registerSection.style.display = "block";
+
+        usernameInput.value = "";
+        messages.innerHTML = "";
+        status.textContent = "Account deleted";
+    });
+
+    // Notifications
+    socket.on("notification", (message) => {
+        status.textContent = message;
+    });
+
+    // Error messages
+    socket.on("error-message", (message) => {
+        status.textContent = message;
+    });
+
+    // Enter key to send message
+    messageInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            document.getElementById("sendBtn").click();
+        }
+    });
+
+    usernameInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            document.getElementById("registerBtn").click();
+        }
+    });
+</script>
+
+</body>
+</html>

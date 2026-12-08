@@ -1,0 +1,11 @@
+services:
+  socket-chat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: socket-chat-container
+    ports:
+      - "5001:5000"
+    env_file:
+      - .env
+    restart: unless-stopped
