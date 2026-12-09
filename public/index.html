@@ -198,10 +198,17 @@
 </div>
 
 <script src="https://socket-chat-backend-8gh4.onrender.com/socket.io/socket.io.js"></script>
-
 <script>
     const socket = io("https://socket-chat-backend-8gh4.onrender.com");
+    socket.on("connect", () => {
+    console.log("Connected to Render:", socket.id);
+    status.textContent = "Connected to server";
+});
 
+socket.on("connect_error", (error) => {
+    console.error("Socket connection error:", error.message);
+    status.textContent = "Server connection failed: " + error.message;
+});
     const registerSection = document.getElementById("registerSection");
     const chatSection = document.getElementById("chatSection");
 
