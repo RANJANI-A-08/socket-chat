@@ -5,7 +5,12 @@ import { Server } from "socket.io";
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+const io = new Server(server, {
+    cors: {
+        origin: process.env.FRONTEND_URL || "*",
+        methods: ["GET", "POST"]
+    }
+});
 
 app.use(express.static("public"));
 
@@ -179,6 +184,8 @@ io.on("connection", (socket) => {
     });
 });
 
-server.listen(5000, "0.0.0.0", () => {
-    console.log("Server running at http://localhost:5000");
+const PORT = process.env.PORT || 5000;
+
+server.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on port ${PORT}`);
 });
